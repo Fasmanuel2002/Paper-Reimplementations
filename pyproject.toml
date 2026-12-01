@@ -18,6 +18,7 @@ dependencies = [
     "tensorboard>=2.21.0",
     "tokenizers>=0.23.3",
     "torch",
+    "torch-geometric>=2.8.1",
     "tqdm",
 ]
 
