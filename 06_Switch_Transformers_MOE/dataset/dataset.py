@@ -7,11 +7,12 @@ import torch
 from torch.nn.utils.rnn import pad_sequence
 
 class C4SpanCorruptionDataset(Dataset):
-    def __init__(self, path, sentinel_ids, eos_id, seq_len=512):
+    def __init__(self, path, sentinel_ids, eos_id, seq_len=512, eval_mode : bool = False) -> None :
         self.path = path
         self.sentinel_ids = sentinel_ids
         self.eos_ids = eos_id
         self.seq_len = seq_len
+        self.eval_mode = eval_mode
         self.num_tokens = os.path.getsize(path) // 2
         self.data = None
 
@@ -24,7 +25,8 @@ class C4SpanCorruptionDataset(Dataset):
         data = self.__getdata__()
         start = index * self.seq_len
         tokens_ids = data[start : start + self.seq_len].tolist()
-        inputs, targets = corrupt_spans(tokens=tokens_ids, sentinel_ids=self.sentinel_ids, eos_id=self.eos_ids, corruption_rate=0.15, mean_span_lenght=3)
+        seed = index if self.eval_mode else None
+        inputs, targets = corrupt_spans(tokens=tokens_ids, sentinel_ids=self.sentinel_ids, eos_id=self.eos_ids, corruption_rate=0.15, mean_span_lenght=3, seed=seed)
         
         return (torch.tensor(inputs, dtype=torch.long), torch.tensor(targets, dtype=torch.long))
 
