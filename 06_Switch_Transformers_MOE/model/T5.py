@@ -22,6 +22,10 @@ class T5_Transformer(nn.Module):
         self.register_buffer('tril', torch.tril(torch.ones(sequence_lenght, sequence_lenght)))
 
         self.apply(self._init_weights)
+
+        self.lm_head.weight = self.token_embedding_table.weight #Weight tying between the embedding table and the lm_head the same tensor object
+        assert self.lm_head.weight is self.token_embedding_table.weight, "The lm_head and the token_embedding_table must be the same tensor object"
+    
     
     def _init_weights(self, module):
         if isinstance(module, nn.Linear):
@@ -38,13 +42,13 @@ class T5_Transformer(nn.Module):
             nn.init.zeros_(linear.bias)
         
         
-    def forward(self, inputs_ids : torch.Tensor, attention_mask : torch.Tensor , decoder_inputs_ids : torch.Tensor, labels=None):
-        B, T_dec  = decoder_inputs_ids.shape
+    def forward(self, input_ids : torch.Tensor, attention_mask : torch.Tensor , decoder_input_ids : torch.Tensor, labels=None):
+        B, T_dec  = decoder_input_ids.shape
         enc_mask = attention_mask.unsqueeze(1)
         
-        x  = self.encoder(inputs_ids, enc_mask)
+        x  = self.encoder(input_ids, enc_mask)
         causal_mask = self.tril[:T_dec, :T_dec]
-        x, attention_weights = self.decoder(decoder_inputs_ids, enc_mask, causal_mask, x)
+        x, attention_weights = self.decoder(decoder_input_ids, enc_mask, causal_mask, x)
         
         logits = self.lm_head(x)
 
@@ -52,9 +56,7 @@ class T5_Transformer(nn.Module):
             loss = None
         else:
             B,T,C = logits.shape
-            logits = logits.view(B*T,C )# 2D (B*T, C)
-            labels = labels.view(B*T)
-            loss = F.cross_entropy(logits, target=labels)
+            loss = F.cross_entropy(logits.view(B*T,C), target=labels.view(B*T), ignore_index=-100)
 
 
 
