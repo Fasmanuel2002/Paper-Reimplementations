@@ -11,15 +11,16 @@ class T5_Transformer(nn.Module):
     """
     Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (T5)
     """
-    def __init__(self,vocab_size : int, num_embeddings : int, sequence_lenght : int, num_heads : int, n_layers : int, dimensionality_ff : int, dropout : float) -> None:
+    def __init__(self,vocab_size : int, num_embeddings : int, sequence_length : int, num_heads : int, n_layers : int, dimensionality_ff : int, dropout : float, init_scale : float = 0.1) -> None:
         super().__init__()
-        self.sequence_lenght = sequence_lenght
+        self.sequence_length = sequence_length
+        self.init_scale = init_scale
         self.token_embedding_table = nn.Embedding(num_embeddings=vocab_size, embedding_dim=num_embeddings) #The embedding table
-        self.encoder = Encoder(num_embeddings=num_embeddings, sequence_lenght=sequence_lenght, num_heads=num_heads, n_layers=n_layers, dimensionality_ff=dimensionality_ff, token_embedding_table=self.token_embedding_table, dropout=dropout)
-        self.decoder = Decoder(num_embeddings=num_embeddings, sequence_lenght=sequence_lenght, num_heads=num_heads, n_layers=n_layers, dimensionality_ff=dimensionality_ff, token_embedding_table=self.token_embedding_table, dropout=dropout)
+        self.encoder = Encoder(num_embeddings=num_embeddings, sequence_length=sequence_length, num_heads=num_heads, n_layers=n_layers, dimensionality_ff=dimensionality_ff, token_embedding_table=self.token_embedding_table, dropout=dropout)
+        self.decoder = Decoder(num_embeddings=num_embeddings, sequence_length=sequence_length, num_heads=num_heads, n_layers=n_layers, dimensionality_ff=dimensionality_ff, token_embedding_table=self.token_embedding_table, dropout=dropout)
         self.lm_head = nn.Linear(num_embeddings, vocab_size, bias=False)
         self.tril: torch.Tensor
-        self.register_buffer('tril', torch.tril(torch.ones(sequence_lenght, sequence_lenght)))
+        self.register_buffer('tril', torch.tril(torch.ones(sequence_length, sequence_length)))
 
         self.apply(self._init_weights)
 
@@ -29,12 +30,12 @@ class T5_Transformer(nn.Module):
     
     def _init_weights(self, module):
         if isinstance(module, nn.Linear):
-            self.switch_init_(module)
+            self.switch_init_(module, s=self.init_scale)
         
         elif isinstance(module, nn.Embedding):
              nn.init.normal_(module.weight, mean=0.0, std=0.02) #Gaussian initialization of the weights
         
-    def switch_init_(self, linear : nn.Linear, s : float = 0.1):
+    def switch_init_(self, linear : nn.Linear, s : float = 0.1 ):
         fan_in = linear.weight.shape[1] #The fan in (out_features, in_features)
         std = math.sqrt(s / fan_in)
         nn.init.trunc_normal_(linear.weight, mean=0.0, std=std, a=-2 * std, b=2 * std)

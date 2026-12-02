@@ -57,7 +57,7 @@ def validation_function(
     with torch.no_grad():
         for (batch_idx, batch) in enumerate(val_loader):
             batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
-            with torch.autocast(device_type=device.type, dtype=torch.bfloat16): # CHANGED comment: Mixed precision
+            with torch.autocast(device_type=device.type, dtype=torch.bfloat16):
                 logits, loss, _ = model(**batch)
             total_loss += loss.item()
     val_loss = total_loss / len(val_loader)  

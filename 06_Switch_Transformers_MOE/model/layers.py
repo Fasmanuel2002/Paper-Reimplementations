@@ -76,12 +76,12 @@ class AttentionHead(nn.Module):
     
         wei_matrix = (q @ k.transpose(-2,-1)) / (self.head_size ** 0.5) #B, T_q, C @ B, C, T_KV -> B, T_q, T_KV
         wei_matrix = wei_matrix.masked_fill(attention_mask == 0, float("-inf")) # mask: (B, 1, T) or (T, T), 1 = attend, 0 = block
-        wei_matrix = F.softmax(wei_matrix, dim=-1) 
-    
-        attention_weigts = wei_matrix
+        wei_matrix = F.softmax(wei_matrix, dim=-1)
+
+        attention_weights = wei_matrix
     
         wei_matrix = self.dropout(wei_matrix)
-    
-        output = wei_matrix @ v #B, T, T @ B,T,C -> B, T, C 
-            
-        return output, attention_weigts
+
+        output = wei_matrix @ v #B, T, T @ B,T,C -> B, T, C
+
+        return output, attention_weights

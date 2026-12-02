@@ -11,10 +11,10 @@ class Encoder(nn.Module):
     """
     Encoder transformer from attention is all you need
     """
-    def __init__(self, num_embeddings : int, sequence_lenght : int, num_heads : int, n_layers : int, dimensionality_ff : int, token_embedding_table : nn.Embedding, dropout : float) -> None:
+    def __init__(self, num_embeddings : int, sequence_length : int, num_heads : int, n_layers : int, dimensionality_ff : int, token_embedding_table : nn.Embedding, dropout : float) -> None:
         super().__init__()
         self.token_embedding_table = token_embedding_table
-        self.positional_encoding = nn.Embedding(num_embeddings=sequence_lenght, embedding_dim=num_embeddings) #The positional Encoding
+        self.positional_encoding = nn.Embedding(num_embeddings=sequence_length, embedding_dim=num_embeddings) #The positional Encoding
         self.encoder_blocks = nn.ModuleList([EncoderBlock(n_embeddings=num_embeddings, num_heads=num_heads, dimensionality_ff=dimensionality_ff, dropout=dropout) for _ in range(n_layers)])
         self.final_norm = nn.RMSNorm(num_embeddings)
 
