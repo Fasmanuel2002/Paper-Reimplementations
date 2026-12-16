@@ -58,7 +58,7 @@ class Encoder(nn.Module):
 
             attention_stack = torch.stack(all_attention_weights, dim=1)
             x = self.final_norm(x)
-            return x, attention_stack
+            return x, total_aux_loss, attention_stack
 
         else:
             for encoder_block in self.encoder_blocks:
@@ -66,7 +66,7 @@ class Encoder(nn.Module):
                 total_aux_loss = total_aux_loss + aux_loss
             
             x = self.final_norm(x)
-            return x
+            return x, total_aux_loss
         
        
 
