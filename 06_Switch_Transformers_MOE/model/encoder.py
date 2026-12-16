@@ -107,7 +107,7 @@ class EncoderBlock(nn.Module):
         x = x + mha #Residual COnnection + MHA
         if self.is_MOE_layers:
             output, aux_loss = self.fnn(self.ln2(x))
-            x += x + output
+            x = x + output
         else:
             x = x + self.fnn(self.ln2(x))
         return x, aux_loss, attention_weights
