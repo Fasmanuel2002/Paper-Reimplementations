@@ -3,38 +3,57 @@ import torch
 import torch.nn.functional as F
 from model.layers import MLP
 import math
+from typing import Optional
 
 class SwitchFNN(nn.Module):
-    def __init__(self, n_experts : int, capacity_factor : float,
-                 alpha : float, n_embeddings: int, dimensionality_ff : int, dropout : float):
+    def __init__(self, n_experts : int,
+                capacity_factor_train : float ,
+                capacity_factor_val : float,
+                alpha : float,
+                n_embeddings: int,
+                dimensionality_ff : int,
+                dropout : float,
+                is_training : bool):
         super(SwitchFNN, self).__init__()
         self.n_experts = n_experts
-        self.capacity_factor = capacity_factor
+        self.capacity_factor_train = capacity_factor_train
+        self.capacity_factor_val = capacity_factor_val
         self.alpha = alpha
+        self.is_training = is_training
         self.router_expert = nn.Linear(n_embeddings, n_experts, bias=False)
         self.dropout = nn.Dropout(p=dropout)
         self.mlp_experts = nn.ModuleList([MLP(n_embeddings=n_embeddings, dimensionality_ff=dimensionality_ff, dropout=dropout) for _ in range(n_experts)])
-    
+        
     def forward(self, x: torch.Tensor):
         B, seq_len, d_model = x.shape
         
         tokens_per_batch = B * seq_len  
+        x = x.view(tokens_per_batch, d_model) #From (B, S, D) -> (S, D)
         
-        expert_capacity = (tokens_per_batch / self.n_experts) * self.capacity_factor # Formula paper 2.2
+        if self.is_training:
+            #Expert capacity for trainining
+            expert_capacity = (tokens_per_batch / self.n_experts) * self.capacity_factor_train # Formula paper 2.2
+        else:
+            #Exper capacity for val and test
+            expert_capacity = (tokens_per_batch / self.n_experts) * self.capacity_factor_val # Formula paper 2.2
         
         expert_capacity = math.ceil(expert_capacity) #Round it
         
-        x = x.reshape(B * seq_len, d_model)
+        x = x.reshape(tokens_per_batch, d_model) #From (B, S, D) -> (S, D)
+         
+        probs, expert_id, expert_gate = self.router(x)
         
-        probs, expert_id, gate = self.router(x)
+        aux_loss = self.load_balanced_loss(probs, expert_id)
+
+        out = torch.zeros(x.shape) #Making a matrix of zeros so its the output of every expert
         
-        balanced_loss = self.load_balanced_loss(probs, expert_id)
-        
-        for e in self.mlp_experts:
-            bolean_mask_expert = (e == expert_id)
-            ...
-        
-        return x, balanced_loss
+        for index, expert in enumerate(self.mlp_experts() - 1):
+            #The router experts in the frame
+            mask_i = (expert_id == index)
+            idx_i = mask_i[index]
+
+
+            
 
 
     def router(self, x : torch.Tensor):
