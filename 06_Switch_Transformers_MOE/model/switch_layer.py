@@ -12,25 +12,23 @@ class SwitchFNN(nn.Module):
                 alpha : float,
                 n_embeddings: int,
                 dimensionality_ff : int,
-                dropout : float,
-                is_training : bool):
+                expert_dropout : float):
         super(SwitchFNN, self).__init__()
         self.n_experts = n_experts
         self.capacity_factor_train = capacity_factor_train
         self.capacity_factor_val = capacity_factor_val
         self.alpha = alpha
-        self.is_training = is_training
         self.router_expert = nn.Linear(n_embeddings, n_experts, bias=False)
-        self.dropout = nn.Dropout(p=dropout)
-        self.mlp_experts = nn.ModuleList([MLP(n_embeddings=n_embeddings, dimensionality_ff=dimensionality_ff, dropout=dropout) for _ in range(n_experts)])
+        self.mlp_experts = nn.ModuleList([MLP(n_embeddings=n_embeddings, dimensionality_ff=dimensionality_ff, dropout=expert_dropout) for _ in range(n_experts)])
         
     def forward(self, x: torch.Tensor):
+        x_dytpe = x.dtype
         B, seq_len, d_model = x.shape
         
         tokens_per_batch = B * seq_len  
-        x = x.view(tokens_per_batch, d_model) #From (B, S, D) -> (S, D)
+        x = x.reshape(tokens_per_batch, d_model) #From (B, S, D) -> (S, D)
         
-        if self.is_training:
+        if self.training:
             #Expert capacity for trainining
             expert_capacity = (tokens_per_batch / self.n_experts) * self.capacity_factor_train # Formula paper 2.2
         else:
@@ -45,12 +43,22 @@ class SwitchFNN(nn.Module):
         
         aux_loss = self.load_balanced_loss(probs, expert_id)
 
-        out = torch.zeros(x.shape) #Making a matrix of zeros so its the output of every expert
+        out = torch.zeros_like(x) #Making a matrix of zeros so its the output of every expert
         
-        for index, expert in enumerate(self.mlp_experts() - 1):
+        for index, expert in enumerate(self.mlp_experts):
             #The router experts in the frame
             mask_i = (expert_id == index)
-            idx_i = mask_i[index]
+            idx_i = torch.nonzero(mask_i, as_tuple=True)[0]
+            idx_i = idx_i[:expert_capacity]
+            if not idx_i.numel():
+                continue 
+            h_i = expert(x[idx_i]) #For only the tokens that the expert can see
+            h_i = expert_gate[idx_i].unsqueeze(-1) * h_i
+            out[idx_i] = h_i
+
+        out = out.reshape(B, seq_len, d_model)
+        out = out.to(x_dytpe)
+        return out, aux_loss
 
 
             
