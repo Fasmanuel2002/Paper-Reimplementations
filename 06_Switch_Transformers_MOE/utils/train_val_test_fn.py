@@ -23,8 +23,10 @@ def train_function(
         max_steps : int,
         device : torch.device):
     model.train()
-    total_loss = 0.0
-    steps_done = 0  
+    running_ce  = 0.0
+    running_aux  = 0.0
+    steps_done = 0
+      
     
     for (batch_idx, batch) in enumerate(train_loader):
         if batch_idx >= max_steps:
@@ -33,18 +35,25 @@ def train_function(
 
         optimizer.zero_grad(set_to_none=True) 
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16): 
-            logits, loss, _ = model(**batch)
-        loss.backward()
+            output_model = model(**batch)
+            cross_entropy_loss = output_model["cross_entropy_loss"]
+            aux_loss = output_model["aux_loss"]
+            total_loss = output_model["total_loss"]
+            
+        total_loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)  # Gradient clipping to prevent exploding gradients
         optimizer.step()
-        lr_scheduler.step()  
-        total_loss += loss.item()
+        lr_scheduler.step() 
+        running_ce +=  cross_entropy_loss.item()
+        running_aux += float(aux_loss)
         steps_done += 1  
 
-    train_loss = total_loss / steps_done  
+    train_loss = running_ce / steps_done  
+    train_aux_loss = running_aux / steps_done
     train_perplexity = np.exp(train_loss)
 
-    return train_loss, train_perplexity
+
+    return train_loss, train_perplexity, train_aux_loss
 
 
 def validation_function(
@@ -58,8 +67,10 @@ def validation_function(
         for (batch_idx, batch) in enumerate(val_loader):
             batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
             with torch.autocast(device_type=device.type, dtype=torch.bfloat16):
-                logits, loss, _ = model(**batch)
-            total_loss += loss.item()
+                output_model = model(**batch)
+                cross_entropy_loss = output_model["cross_entropy_loss"] 
+                total_loss += cross_entropy_loss.item()
+    
     val_loss = total_loss / len(val_loader)  
     val_perplexity = np.exp(val_loss)
     return val_loss, val_perplexity
