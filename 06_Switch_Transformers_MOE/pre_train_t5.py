@@ -12,7 +12,7 @@ from dataset.dataloaders import create_dataloaders
 from torch.utils.tensorboard import SummaryWriter
 
 def main():
-    with open("configs/global_config.yaml", "r") as file:
+    with open("config/globalconfig.yaml", "r") as file:
         config = yaml.safe_load(file)
 
     seed = config["project"]["seed"]
@@ -68,7 +68,7 @@ def main():
     tensor_board_writer = SummaryWriter(log_dir=f"runs/t5_dense")
 
     for round_idx in range(max_steps // eval_steps):
-        train_loss, train_perplexity =  train_function(t5_model, train_loader, optimizer, lr_scheduler, eval_steps, device)
+        train_loss, train_perplexity, _ =  train_function(t5_model, train_loader, optimizer, lr_scheduler, eval_steps, device)
 
         val_loss, val_perplexity = validation_function(t5_model, val_loader, device)
 
