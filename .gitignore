@@ -48,3 +48,6 @@
 !tokenizer.json
 !seBERT_architecture_overview.png
 !seBERT_paper_results_table.png
+!switch_transformer.png
+!T5_span_corruption.png
+!Transformer_architecure.png
