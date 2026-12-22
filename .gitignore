@@ -49,5 +49,9 @@
 !seBERT_architecture_overview.png
 !seBERT_paper_results_table.png
 !switch_transformer.png
+!switch_demo.gif
+!switch_results_table.png
+!switch_dense_4e_16e_neg_log_perplexity.png
+!ExpertCapacity_SwitchTransformers.png
 !T5_span_corruption.png
 !Transformer_architecure.png
